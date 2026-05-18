@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FacesUp - Participant Progress Assessment Visualizer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.4.0/jspdf.umd.min.js"></script>
+    <!-- css -->
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<style>
+    .header {
+        height: 90px;
+        vertical-align: middle;
+        background-color: rgba(239, 239, 239, 0.87);
+    }
+    .logo {
+        height: 60px;
+        float: left;
+        margin: 15px;
+    }
+    .buttons {
+        white-space: nowrap;
+    }
+    .title {
+        float: left;
+        text-overflow: ellipsis;
+    }
+    .variable {
+        display: inline-block;
+        margin-right: 1rem;
+    }
+    .markdown-content ul {
+        list-style-type: disc;
+        margin-left: 1.5rem;
+    }
+
+    .markdown-content ol {
+        list-style-type: decimal;
+        margin-left: 1.5rem;
+    }
+</style>
+
+<body class="bg-gray-50 text-gray-800">
+    <div class="header bg-gray-200">
+        <a href="https://www.facesup.org" target="_blank"><img class="logo" src="image/logo.png" height="60"/></a>
+        <h1 class="title text-4xl font-bold text-center my-4">Participant Progress Assessment Visualizer</h1>
+        <div class="buttons text-right p-7">
+            <a id="resetBtn" href="#" class="rounded text-white bg-blue-500 p-3">Reset selection</a>
+            <a href="compose.html" class="rounded text-white bg-blue-500 p-3">Create new preset</a>
+        </div>
+    </div>
+
+    <div id="container" class="max-w-screen-2xl w-9/10 mx-auto bg-white p-8 m-8 rounded-lg shadow-lg">
+        <div id="dataLoadingSection">
+            <h3 id="loadTokenTitle" class="text-xl font-semibold text-center text-blue-500 mb-4">AI API Token (Gemini or OpenAI)</h3>
+            <section id="geminiAPIToken">
+                <input id="geminiAPITokenInput" type="password" class="w-full p-4 border border-gray-300 rounded mb-4"
+                    placeholder="Paste your Gemini API Token (AIza…) or OpenAI API Token (sk-…) here"></input>
+                <div class="buttons flex gap-4 mb-4">
+                    <button id="loadGeminiAPITokenBtn"
+                        class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-700">Load
+                        Token</button>
+                </div>
+            </section>
+            <section id="loadGeminiSuccess" class="hidden">
+                <h3 class="text-xl font-semibold text-center mb-4">Token Successfully Loaded</h3>
+                <button id="loadNewGeminiTokenBtn" class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-700">Load new token</button>
+            </section>
+
+            <h3 id="loadPresetTitle" class="text-xl font-semibold text-center text-blue-500 mb-4">Load Preset</h3>
+            <section id="presetDataUpload">
+                <label for="presetSelect" class="text-lg font-medium text-gray-700">Choose predefined
+                    presets</label>
+                <select id="presetSelect"
+                    class="p-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                    <option value="-1">None</option>
+                </select>
+                <div class="mb-4"></div>
+                <textarea id="presetInput" class="w-full h-40 p-4 border border-gray-300 rounded mb-4"
+                    placeholder="Paste your preset data here"></textarea>
+                <div class="buttons flex gap-4 mb-4 mt-4">
+                    <button id="loadPresetDataBtn"
+                        class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-700">Load
+                        Preset</button>
+                    <button id="uploadPresetDataBtn"
+                        class="bg-green-500 text-white py-2 px-4 rounded hover:bg-green-700">Select
+                        Preset File</button>
+                </div>
+            </section>
+
+            <section id="loadPresetSuccess" class="hidden">
+                <h3 class="text-xl font-semibold text-center mb-4">Data Successfully Loaded</h3>
+                <button id="loadNewPresetBtn" class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-700">Load new preset</button>
+            </section>
+
+            <h3 id="loadDataTitle" class="text-xl font-semibold text-center text-blue-500 mb-4">Load CSV Data</h3>
+            <section id="csvDataUpload">
+                <textarea id="csvInput" class="w-full h-40 p-4 border border-gray-300 rounded mb-4"
+                    placeholder="Paste your CSV data here"></textarea>
+                <div class="buttons flex gap-4 mb-4">
+                    <button id="loadCSVDataBtn" class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-700">Load
+                        Data</button>
+                    <button id="uploadCSVDataBtn"
+                        class="bg-green-500 text-white py-2 px-4 rounded hover:bg-green-700">Select
+                        Data File</button>
+                </div>
+            </section>
+            <section id="loadCSVSuccess" class="hidden">
+                <h3 class="text-xl font-semibold text-center mb-4">Data Successfully Loaded</h3>
+            </section>
+        </div>
+
+        <div id="variablesSection" class="bg-white border border-gray-300 p-6 rounded-lg shadow-lg mt-8 hidden">
+        </div>
+        <div class=class="buttons text-right gap-4 mb-4 mt-4">
+             <button id="visualizeBtn" class="bg-blue-500 text-white py-2 px-4 rounded  mt-4">Visualize</button>
+        </div>
+
+        <div id="presetSection" class="bg-white border border-gray-300 p-6 rounded-lg shadow-lg mt-8 hidden">
+            <div class="text-left flex flex-wrap gap-3 items-center">
+                <button id="exportPDF" class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-700">Save as PDF</button>
+                <button id="generateInsightsBtn" class="hidden bg-purple-600 text-white py-2 px-4 rounded hover:bg-purple-800 flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.346.346a1 1 0 01-.707.293H9.38a1 1 0 01-.707-.293l-.346-.346z" /></svg>
+                    Generate AI Insights
+                </button>
+            </div>
+            <div class="mb-4"></div>
+            <div class="text-2xl font-semibold text-center text-blue-500 mb-4">
+                <span id="presetTitle" class="inline"></span>
+                <span class="inline">: </span>
+                <span id="presetDescription" class="inline"></span>
+            </div>
+            <section id="presetCharts" class="flex flex-wrap justify-center g-2">
+            </section>
+
+            <!-- AI Insight Engine Section -->
+            <div id="aiInsightsSection" class="hidden mt-8">
+                <div class="border-t-2 border-purple-200 pt-6">
+                    <div class="flex items-center gap-3 mb-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.346.346a1 1 0 01-.707.293H9.38a1 1 0 01-.707-.293l-.346-.346z" /></svg>
+                        <h2 class="text-2xl font-bold text-purple-700">AI Insight Engine</h2>
+                    </div>
+                    <p class="text-gray-500 text-sm mb-6 ml-10">Trauma-informed, child-centered insights powered by Gemini AI</p>
+                    <div id="aiInsightsContent"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="text-center">This project is <a href="https://github.com/faces-up-ngo/csv-data-visualizer" target="_blank" class="text-blue-600 dark:text-blue-500 hover:underline">Open Source</a> and was created for FacesUp by <a href="https://github.com/faces-up-ngo/csv-data-visualizer?tab=readme-ov-file#contributions" target="_blank"  class="text-blue-600 dark:text-blue-500 hover:underline">volunteering experts from across the globe</a> - feel free to contribute!</div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked@3.0.7/marked.min.js"></script>
+    <script src="presets/presets-bundle.js"></script>
+    <script defer src="preset-visualize.js"></script>
+</body>
+
+</html>
